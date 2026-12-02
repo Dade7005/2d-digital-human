@@ -1,0 +1,1801 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2D 数字人 Studio</title>
+<style>
+:root{
+  --bg:#f2efe9;
+  --fg:#1b1c1f;
+  --mu:#686a73;
+  --ln:#dcd7ce;
+  --ac:#266d63;
+  --ac-soft:rgba(38,109,99,.12);
+  --card:#ffffff;
+  --card-2:#f8f6f2;
+  --shadow:0 8px 28px rgba(24,22,18,.08);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    --bg:#111216;--fg:#f1f2f5;--mu:#989aa6;--ln:#282a33;--ac:#5ec7b8;--ac-soft:rgba(94,199,184,.14);--card:#191b22;--card-2:#20232c;--shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme=dark]{
+  --bg:#111216;--fg:#f1f2f5;--mu:#989aa6;--ln:#282a33;--ac:#5ec7b8;--ac-soft:rgba(94,199,184,.14);--card:#191b22;--card-2:#20232c;--shadow:0 10px 30px rgba(0,0,0,.35);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--fg);
+  font:14px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  padding:16px 16px 44px;
+}
+.topbar{
+  max-width:1080px;
+  margin:0 auto 14px;
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.title-wrap h1{
+  font-size:20px;
+  margin:0 0 3px;
+  letter-spacing:-.01em;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.badge{
+  font-size:11px;
+  font-weight:600;
+  padding:2px 8px;
+  border-radius:99px;
+  background:var(--ac-soft);
+  color:var(--ac);
+}
+.sub{color:var(--mu);margin:0;font-size:12.5px;max-width:740px}
+.top-actions{display:flex;gap:8px;align-items:center}
+.wrap{
+  display:grid;
+  grid-template-columns:minmax(290px,420px) 1fr;
+  gap:18px;
+  max-width:1080px;
+  margin:0 auto;
+  align-items:start;
+}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+.left-col{
+  position:sticky;
+  top:14px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+@media(max-width:820px){.left-col{position:static}}
+.stage{
+  position:relative;
+  border-radius:16px;
+  overflow:hidden;
+  background:#e8d8c0;
+  aspect-ratio:4/5;
+  box-shadow:var(--shadow);
+  border:1px solid var(--ln);
+  user-select:none;
+  cursor:pointer;
+}
+svg{display:block;width:100%;height:100%}
+.hud-top{
+  position:absolute;
+  top:10px;
+  left:10px;
+  right:10px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  pointer-events:none;
+}
+.pill{
+  background:rgba(15,17,22,.62);
+  backdrop-filter:blur(8px);
+  color:#fff;
+  border-radius:99px;
+  padding:4px 10px;
+  font-size:11.5px;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  pointer-events:auto;
+}
+.dot{width:7px;height:7px;border-radius:50%;background:#6be39f}
+.dot.rec{background:#ff5566;animation:pulse 1s infinite}
+.dot.mic{background:#ffb84d;animation:pulse 1.1s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}
+#sub{
+  position:absolute;
+  left:12px;
+  right:12px;
+  bottom:12px;
+  background:rgba(14,15,20,.76);
+  backdrop-filter:blur(8px);
+  color:#fff;
+  border-radius:10px;
+  padding:8px 12px;
+  font-size:14px;
+  line-height:1.4;
+  text-align:center;
+  display:none;
+  pointer-events:none;
+}
+.cmd-bar{
+  background:var(--card);
+  border:1px solid var(--ln);
+  border-radius:12px;
+  padding:9px 10px;
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+.cmd-bar input{flex:1;min-width:0}
+.ctl{display:flex;flex-direction:column;gap:12px}
+.tabs{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+  background:var(--card);
+  border:1px solid var(--ln);
+  border-radius:12px;
+  padding:5px;
+}
+.tab-btn{
+  border:none;
+  background:transparent;
+  color:var(--mu);
+  font-weight:600;
+  font-size:13px;
+  border-radius:8px;
+  padding:8px 6px;
+  cursor:pointer;
+  transition:.15s;
+}
+.tab-btn:hover{color:var(--fg);background:var(--card-2)}
+.tab-btn.on{background:var(--ac);color:#fff}
+.panel{display:none;flex-direction:column;gap:12px}
+.panel.on{display:flex}
+.box{
+  background:var(--card);
+  border:1px solid var(--ln);
+  border-radius:12px;
+  padding:13px;
+}
+.box h2{
+  font-size:12.5px;
+  margin:0 0 9px;
+  color:var(--mu);
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.03em;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.row{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+button{
+  font:inherit;
+  border:1px solid var(--ln);
+  background:var(--card-2);
+  color:var(--fg);
+  border-radius:99px;
+  padding:6px 12px;
+  cursor:pointer;
+  transition:border-color .15s,background .15s,transform .08s;
+}
+button:hover{border-color:var(--ac)}
+button:active{transform:scale(.97)}
+button.on,button.big{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.danger{background:#c93b4b;color:#fff;border-color:#c93b4b}
+button:disabled{opacity:.5;cursor:not-allowed}
+.chip{padding:4px 9px;font-size:12px}
+textarea,select,input[type=text]{
+  width:100%;
+  font:inherit;
+  color:var(--fg);
+  background:var(--bg);
+  border:1px solid var(--ln);
+  border-radius:8px;
+  padding:8px 10px;
+}
+textarea{height:92px;resize:vertical;margin:8px 0}
+label{display:inline-flex;align-items:center;gap:6px;color:var(--mu);font-size:13px;cursor:pointer}
+input[type=range]{accent-color:var(--ac)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 10px;border-radius:99px;
+  border:1px solid var(--ln);background:var(--card-2);
+  font-size:12.5px;cursor:pointer;
+}
+.sw.on{border-color:var(--ac);background:var(--ac-soft);font-weight:600}
+.sw-dot{width:13px;height:13px;border-radius:50%;border:1px solid rgba(0,0,0,.2)}
+.meter{
+  height:8px;border-radius:99px;background:var(--bg);border:1px solid var(--ln);overflow:hidden;flex:1;min-width:120px;
+}
+.meter>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--ac),#f2a65a);transition:width .05s linear}
+.prog{width:100%;margin-top:8px}
+.hint{color:var(--mu);font-size:12px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="title-wrap">
+    <h1>2D 数字人 Studio <span class="badge">2.5D 物理联动</span></h1>
+    <p class="sub">会眨眼、呼吸、2.5D 跟随鼠标、头发微风摆动、可点击互动；支持说话口型同步、本地配音、麦克风实时驱动、换装与高清带字幕视频导出。文本可用 <code>[开心]</code> <code>[挥手]</code> <code>[比耶]</code> 等标签。</p>
+  </div>
+  <div class="top-actions">
+    <button id="themeBtn" type="button" title="切换明暗主题">🌓 切换主题</button>
+    <button id="resetCharBtn" type="button" title="重置表情与姿态">↺ 复位</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="left-col">
+    <div class="stage" id="stage" title="点击头部摸摸头，点击身体可打招呼">
+      <svg id="sv" viewBox="0 0 400 500" role="img" aria-label="2D 数字人">
+        <defs>
+          <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+            <stop id="bgS0" offset="0" stop-color="#f5e9d7"/>
+            <stop id="bgS1" offset="1" stop-color="#dcc6a7"/>
+          </linearGradient>
+          <radialGradient id="glowG" cx="0.78" cy="0.2" r="0.55">
+            <stop id="glowS0" offset="0" stop-color="#fff8ea" stop-opacity="0.75"/>
+            <stop id="glowS1" offset="1" stop-color="#fff8ea" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="skinG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fbe0ca"/>
+            <stop offset="0.75" stop-color="#f6d2b4"/>
+            <stop offset="1" stop-color="#ecc09e"/>
+          </linearGradient>
+          <linearGradient id="hairG" x1="0" y1="0" x2="0" y2="1">
+            <stop id="hairS0" offset="0" stop-color="#2c2836"/>
+            <stop id="hairS1" offset="0.6" stop-color="#1d1a24"/>
+            <stop id="hairS2" offset="1" stop-color="#14111a"/>
+          </linearGradient>
+          <linearGradient id="hairBackG" x1="0" y1="0" x2="0" y2="1">
+            <stop id="hairBS0" offset="0" stop-color="#1d1a24"/>
+            <stop id="hairBS1" offset="1" stop-color="#100d15"/>
+          </linearGradient>
+          <linearGradient id="coatG" x1="0" y1="0" x2="1" y2="1">
+            <stop id="coatS0" offset="0" stop-color="#357b6d"/>
+            <stop id="coatS1" offset="0.55" stop-color="#285f56"/>
+            <stop id="coatS2" offset="1" stop-color="#1d4942"/>
+          </linearGradient>
+          <linearGradient id="shirtG" x1="0" y1="0" x2="0" y2="1">
+            <stop id="shirtS0" offset="0" stop-color="#fcfaf5"/>
+            <stop id="shirtS1" offset="1" stop-color="#e8e2d6"/>
+          </linearGradient>
+          <radialGradient id="irisGL" cx="0.48" cy="0.35" r="0.6">
+            <stop offset="0" stop-color="#694635"/>
+            <stop offset="0.55" stop-color="#452b1f"/>
+            <stop offset="1" stop-color="#23140e"/>
+          </radialGradient>
+          <radialGradient id="irisGR" cx="0.48" cy="0.35" r="0.6">
+            <stop offset="0" stop-color="#694635"/>
+            <stop offset="0.55" stop-color="#452b1f"/>
+            <stop offset="1" stop-color="#23140e"/>
+          </radialGradient>
+          <radialGradient id="blushG">
+            <stop offset="0" stop-color="#ff6f80" stop-opacity="0.72"/>
+            <stop offset="0.6" stop-color="#ff8a96" stop-opacity="0.28"/>
+            <stop offset="1" stop-color="#ff8a96" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="mouthCavG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#47111d"/>
+            <stop offset="1" stop-color="#7c2335"/>
+          </linearGradient>
+          <clipPath id="mc"><path id="mcp"/></clipPath>
+          <clipPath id="eyeClipL"><path d="M-15.5 0.5 C-11 -11, 11 -11, 15.5 0.5 C11 10.5, -11 10.5, -15.5 0.5 Z"/></clipPath>
+          <clipPath id="eyeClipR"><path d="M-15.5 0.5 C-11 -11, 11 -11, 15.5 0.5 C11 10.5, -11 10.5, -15.5 0.5 Z"/></clipPath>
+        </defs>
+
+        <!-- Background layer -->
+        <g id="bgLayer">
+          <rect width="400" height="500" fill="url(#bgG)"/>
+          <rect id="bgGlow" width="400" height="500" fill="url(#glowG)"/>
+          <g id="bgDecor" opacity="0.55">
+            <circle cx="322" cy="94" r="56" fill="#fff7e8" opacity="0.55"/>
+            <circle cx="76" cy="390" r="78" fill="#ffffff" opacity="0.22"/>
+          </g>
+        </g>
+
+        <!-- Soft floor ambient occlusion -->
+        <ellipse cx="200" cy="495" rx="145" ry="12" fill="#000000" opacity="0.16"/>
+
+        <!-- Character Root -->
+        <g id="charRoot">
+          <!-- Back Hair (independent sway behind neck/shoulders) -->
+          <g id="backHairG">
+            <path d="M126 154 C112 212, 116 266, 128 292 C142 280, 150 260, 154 242 L246 242 C250 260, 258 280, 272 292 C284 266, 288 212, 274 154 Z" fill="url(#hairBackG)"/>
+          </g>
+
+          <!-- Body & Torso -->
+          <g id="body">
+            <!-- Torso Outer Coat / Cardigan -->
+            <path id="torsoCoat" d="M84 522 L94 358 Q100 302 148 292 L252 292 Q300 302 306 358 L316 522 Z" fill="url(#coatG)"/>
+            <!-- Shoulder lift shading -->
+            <path d="M114 316 Q130 302 156 297" stroke="#ffffff" stroke-opacity="0.15" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M286 316 Q270 302 244 297" stroke="#ffffff" stroke-opacity="0.12" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <!-- Inner Shirt V-panel -->
+            <path d="M162 292 L200 412 L238 292 Z" fill="url(#shirtG)"/>
+            <!-- Coat Lapels & Center Seam -->
+            <path id="lapelL" d="M152 292 L182 372 L198 412 L144 336 Z" fill="#214f47" opacity="0.88"/>
+            <path id="lapelR" d="M248 292 L218 372 L202 412 L256 336 Z" fill="#214f47" opacity="0.88"/>
+            <path d="M200 410 L200 522" stroke="#163631" stroke-width="2" opacity="0.75"/>
+            <!-- Subtle Tie / Ribbon accent & Gold Pin -->
+            <path id="neckTie" d="M193 310 L207 310 L204 364 L200 374 L196 364 Z" fill="#d48c6a" opacity="0.92"/>
+            <circle id="pinDot" cx="242" cy="346" r="4.8" fill="#e5c478" stroke="#b69044" stroke-width="1"/>
+            <!-- Shirt Buttons -->
+            <g fill="#e5c478">
+              <circle cx="200" cy="426" r="3.8"/>
+              <circle cx="200" cy="462" r="3.8"/>
+            </g>
+
+            <!-- Neck with chin cast shadow -->
+            <path d="M181 224 L181 294 Q200 314 219 294 L219 224 Z" fill="#f1c5a4"/>
+            <path d="M181 224 L219 224 L219 258 Q200 274 181 258 Z" fill="#d9a17f" opacity="0.85"/>
+            <!-- Shirt Collar -->
+            <path d="M174 282 L196 312 L166 308 Z" fill="#ffffff" stroke="#dcd4c6" stroke-width="1"/>
+            <path d="M226 282 L204 312 L234 308 Z" fill="#ffffff" stroke="#dcd4c6" stroke-width="1"/>
+
+            <!-- Head Group -->
+            <g id="headG">
+              <!-- Hair Base Crown -->
+              <path d="M126 176 C116 96, 152 46, 200 46 C248 46, 284 96, 274 176 Z" fill="url(#hairG)"/>
+
+              <!-- Ears (parallax opposite head look) -->
+              <g id="earL" transform="translate(136 174)">
+                <ellipse rx="10.5" ry="16" fill="#f1c6a6" stroke="#deb08e" stroke-width="1"/>
+                <path d="M-3 -6 Q3 0 -2 7" stroke="#d19a77" stroke-width="2" fill="none" stroke-linecap="round"/>
+              </g>
+              <g id="earR" transform="translate(264 174)">
+                <ellipse rx="10.5" ry="16" fill="#f1c6a6" stroke="#deb08e" stroke-width="1"/>
+                <path d="M3 -6 Q-3 0 2 7" stroke="#d19a77" stroke-width="2" fill="none" stroke-linecap="round"/>
+              </g>
+
+              <!-- Sculpted Face Contour (with jawline & chin) -->
+              <path d="M138 144 C138 96, 166 78, 200 78 C234 78, 262 96, 262 144 C262 184, 250 214, 224 232 C210 241, 190 241, 176 232 C150 214, 138 184, 138 144 Z" fill="url(#skinG)"/>
+              <!-- Subtle jawline shadow -->
+              <path d="M150 208 Q200 246 250 208" fill="none" stroke="#dfa987" stroke-width="2.2" opacity="0.45" stroke-linecap="round"/>
+
+              <!-- Facial Features Group (2.5D Parallax Shift) -->
+              <g id="faceFeatures">
+                <!-- Cheek Blush -->
+                <ellipse id="blL" cx="156" cy="192" rx="18" ry="10" fill="url(#blushG)" opacity="0.25"/>
+                <ellipse id="blR" cx="244" cy="192" rx="18" ry="10" fill="url(#blushG)" opacity="0.25"/>
+                <!-- Subtle Happy Blush Hatch Marks -->
+                <g id="blushLines" opacity="0" stroke="#ff6c7d" stroke-width="1.4" stroke-linecap="round">
+                  <line x1="149" y1="190" x2="152" y2="195"/><line x1="155" y1="189" x2="158" y2="194"/><line x1="161" y1="190" x2="164" y2="195"/>
+                  <line x1="236" y1="190" x2="239" y2="195"/><line x1="242" y1="189" x2="245" y2="194"/><line x1="248" y1="190" x2="251" y2="195"/>
+                </g>
+
+                <!-- Nose -->
+                <path d="M200 176 Q197 187 199 191 Q202 193 205 190" stroke="#cf9677" stroke-width="2" fill="none" stroke-linecap="round"/>
+                <circle cx="201" cy="189" r="1.4" fill="#fff5eb" opacity="0.45"/>
+
+                <!-- Left Eye -->
+                <g id="eL" transform="translate(170 165)">
+                  <g clip-path="url(#eyeClipL)">
+                    <rect x="-18" y="-13" width="36" height="26" fill="#ffffff"/>
+                    <path d="M-18 -13 L18 -13 L18 -4 Q0 -8 -18 -4 Z" fill="#e6dce4" opacity="0.55"/>
+                    <g id="irL">
+                      <circle r="8.4" fill="url(#irisGL)"/>
+                      <circle r="8.4" fill="none" stroke="#1e120c" stroke-width="1.2" opacity="0.65"/>
+                      <circle r="3.6" fill="#120b09"/>
+                      <ellipse cx="0" cy="4.2" rx="4.5" ry="2.2" fill="#b87b56" opacity="0.38"/>
+                      <circle cx="3.1" cy="-3.1" r="2.2" fill="#ffffff"/>
+                      <circle cx="-2.6" cy="2.6" r="1.1" fill="#ffffff" opacity="0.85"/>
+                    </g>
+                    <!-- True Upper Eyelid Curtain -->
+                    <path id="lidUpL" d="M-19 -40 L19 -40 L19 -10 Q0 -12 -19 -10 Z" fill="#f4cfb2"/>
+                    <!-- True Lower Eyelid -->
+                    <path id="lidDnL" d="M-19 24 L19 24 L19 12 Q0 11 -19 12 Z" fill="#f3ccb0"/>
+                  </g>
+                  <!-- Eye Outline & Lashes -->
+                  <path id="lashUpL" d="M-18.5 -2 L-16 0.5 Q0 -13 15.5 0.5" stroke="#23191d" stroke-width="2.9" fill="none" stroke-linecap="round"/>
+                  <path d="M-11 8 Q0 11 11 8" stroke="#c99c84" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.7"/>
+                </g>
+
+                <!-- Right Eye -->
+                <g id="eR" transform="translate(230 165)">
+                  <g clip-path="url(#eyeClipR)">
+                    <rect x="-18" y="-13" width="36" height="26" fill="#ffffff"/>
+                    <path d="M-18 -13 L18 -13 L18 -4 Q0 -8 -18 -4 Z" fill="#e6dce4" opacity="0.55"/>
+                    <g id="irR">
+                      <circle r="8.4" fill="url(#irisGR)"/>
+                      <circle r="8.4" fill="none" stroke="#1e120c" stroke-width="1.2" opacity="0.65"/>
+                      <circle r="3.6" fill="#120b09"/>
+                      <ellipse cx="0" cy="4.2" rx="4.5" ry="2.2" fill="#b87b56" opacity="0.38"/>
+                      <circle cx="3.1" cy="-3.1" r="2.2" fill="#ffffff"/>
+                      <circle cx="-2.6" cy="2.6" r="1.1" fill="#ffffff" opacity="0.85"/>
+                    </g>
+                    <path id="lidUpR" d="M-19 -40 L19 -40 L19 -10 Q0 -12 -19 -10 Z" fill="#f4cfb2"/>
+                    <path id="lidDnR" d="M-19 24 L19 24 L19 12 Q0 11 -19 12 Z" fill="#f3ccb0"/>
+                  </g>
+                  <path id="lashUpR" d="M-15.5 0.5 Q0 -13 16 0.5 L18.5 -2" stroke="#23191d" stroke-width="2.9" fill="none" stroke-linecap="round"/>
+                  <path d="M-11 8 Q0 11 11 8" stroke="#c99c84" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.7"/>
+                </g>
+
+                <!-- Eyebrows -->
+                <g id="bL" transform="translate(170 142)">
+                  <path d="M-16 1 Q-1 -6 15 -1" stroke="#241e27" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+                </g>
+                <g id="bR" transform="translate(230 142)">
+                  <path d="M-15 -1 Q1 -6 16 1" stroke="#241e27" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+                </g>
+
+                <!-- Mouth (Clean closed curve + Open cavity with teeth/tongue) -->
+                <g id="mouth" transform="translate(200 212)">
+                  <path id="mIn" fill="url(#mouthCavG)"/>
+                  <g clip-path="url(#mc)">
+                    <rect id="teeth" fill="#fffdf9" rx="2"/>
+                    <ellipse id="tongue" fill="#e56f7c"/>
+                  </g>
+                  <path id="mLip" fill="none" stroke="#b6535d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+                  <path d="M-4 6 Q0 7.5 4 6" stroke="#d59e81" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.45"/>
+                </g>
+
+                <!-- Optional Glasses Accessory -->
+                <g id="glassesG" style="display:none">
+                  <g id="glRound" stroke="#caa766" stroke-width="2.1" fill="rgba(255,255,255,0.12)">
+                    <circle cx="170" cy="166" r="20"/>
+                    <circle cx="230" cy="166" r="20"/>
+                    <path d="M190 165 Q200 161 210 165" fill="none"/>
+                    <line x1="138" y1="162" x2="150" y2="165" fill="none"/>
+                    <line x1="250" y1="165" x2="262" y2="162" fill="none"/>
+                  </g>
+                  <g id="glSquare" stroke="#282932" stroke-width="2.4" fill="rgba(255,255,255,0.10)">
+                    <rect x="149" y="149" width="42" height="31" rx="7"/>
+                    <rect x="209" y="149" width="42" height="31" rx="7"/>
+                    <line x1="191" y1="162" x2="209" y2="162"/>
+                    <line x1="138" y1="159" x2="149" y2="161"/>
+                    <line x1="251" y1="161" x2="262" y2="159"/>
+                  </g>
+                </g>
+              </g>
+
+              <!-- Front Hair & Side Locks (Spring secondary motion) -->
+              <g id="frontHairG">
+                <!-- Left/Right Side Locks framing cheeks -->
+                <path d="M134 140 C125 178, 127 216, 138 242 C144 218, 146 184, 146 156 Z" fill="url(#hairG)"/>
+                <path d="M266 140 C275 178, 273 216, 262 242 C256 218, 254 184, 254 156 Z" fill="url(#hairG)"/>
+                <!-- Layered Bangs -->
+                <path d="M128 158 C122 92, 156 54, 200 54 C244 54, 278 92, 272 158 C262 128, 248 110, 232 104 C228 122, 221 132, 214 136 C214 118, 208 106, 200 98 C192 114, 180 128, 166 136 C164 120, 158 112, 152 108 C144 122, 136 140, 128 158 Z" fill="url(#hairG)"/>
+                <!-- Hair Shine Highlight -->
+                <path id="hairShine" d="M158 92 Q184 79 208 86 M220 90 Q235 95 245 104" stroke="#6d677e" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.55"/>
+                <!-- Cute Top Ahoge / Hair Strand -->
+                <path d="M200 50 Q208 32 222 36 Q210 42 206 52 Z" fill="url(#hairG)"/>
+              </g>
+            </g>
+
+            <!-- Articulated Arms (Shoulder -> Upper -> Elbow -> Forearm -> Wrist -> Hand) -->
+            <g id="armA"></g>
+            <g id="armB"></g>
+          </g>
+        </g>
+      </svg>
+
+      <div class="hud-top">
+        <span class="pill"><i class="dot" id="statDot"></i><span id="statTxt">待机中 · 平静</span></span>
+        <span class="pill" id="visPill" style="display:none">口型: <b id="visLbl">M</b></span>
+      </div>
+      <div id="sub"></div>
+    </div>
+
+    <div class="cmd-bar">
+      <input type="text" id="cmd" placeholder="文字指令回车：挥手 / 点赞 / 比耶 / 鞠躬 / 开心 / 害羞 …">
+      <button id="cmdGo" type="button">执行</button>
+    </div>
+  </div>
+
+  <div class="ctl">
+    <div class="tabs">
+      <button class="tab-btn on" data-tab="talk" type="button">🎭 互动与说话</button>
+      <button class="tab-btn" data-tab="voice" type="button">🎙️ 声音与配音</button>
+      <button class="tab-btn" data-tab="studio" type="button">✨ 装扮与导出</button>
+    </div>
+
+    <!-- TAB 1: TALK & INTERACT -->
+    <div class="panel on" id="panel-talk">
+      <div class="box">
+        <h2>表情</h2>
+        <div class="row" id="exps"></div>
+      </div>
+
+      <div class="box">
+        <h2>手势动作</h2>
+        <div class="row" id="gests"></div>
+      </div>
+
+      <div class="box">
+        <h2>说话（口型同步）</h2>
+        <select id="pre"></select>
+        <div class="row" id="tags" style="margin-top:8px"></div>
+        <textarea id="txt"></textarea>
+        <div class="row">
+          <button class="big" id="go" type="button">▶ 说话</button>
+          <button id="stop" type="button">■ 停止</button>
+          <label>语速 <input type="range" id="rate" min=".6" max="1.5" step=".05" value="1"></label>
+        </div>
+        <div class="row" style="margin-top:9px;gap:14px">
+          <label><input type="checkbox" id="mute"> 静音预览（只看口型）</label>
+          <label><input type="checkbox" id="follow" checked> 眼睛跟随鼠标</label>
+          <label><input type="checkbox" id="autoBeat" checked> 说话自动伴随手势</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: VOICE & AUDIO -->
+    <div class="panel" id="panel-voice">
+      <div class="box">
+        <h2>系统朗读声音 (TTS)</h2>
+        <select id="voice"><option value="auto">自动（优先选择更自然的中文声音）</option></select>
+        <div class="row" style="margin-top:10px">
+          <label>音调 <input type="range" id="pitch" min=".7" max="1.4" step=".05" value="1"></label>
+          <span class="hint" id="pitchVal">1.00</span>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>上传本地配音 (MP3 / WAV / OGG)</h2>
+        <div class="hint" style="margin-bottom:8px">口型会实时分析音频共振峰与响度，精准驱动张合与元音变化。</div>
+        <div class="row">
+          <input type="file" id="aud" accept="audio/*" style="flex:1;min-width:180px">
+          <button class="big" id="aplay" type="button">▶ 播放配音</button>
+          <button id="astop" type="button">■ 停止</button>
+        </div>
+        <input class="prog" type="range" id="aseek" min="0" max="100" value="0" step="0.1" disabled>
+        <div class="row" style="margin-top:6px;justify-content:space-between">
+          <span class="hint" id="atime">未加载音频</span>
+          <div class="meter"><i id="ameter"></i></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>麦克风实时口型驱动</h2>
+        <div class="hint" style="margin-bottom:8px">直接对着电脑麦克风说话，数字人将实时同步你的口型并自动做出讲话节拍动作。</div>
+        <div class="row">
+          <button id="micBtn" type="button">🎙️ 开启麦克风实时驱动</button>
+          <span class="hint" id="micSt">未开启</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: STUDIO & EXPORT -->
+    <div class="panel" id="panel-studio">
+      <div class="box">
+        <h2>形象装扮</h2>
+        <div style="margin-bottom:10px">
+          <div class="hint" style="margin-bottom:5px">发色</div>
+          <div class="swatches" id="swHair"></div>
+        </div>
+        <div style="margin-bottom:10px">
+          <div class="hint" style="margin-bottom:5px">穿搭风格</div>
+          <div class="swatches" id="swOutfit"></div>
+        </div>
+        <div style="margin-bottom:10px">
+          <div class="hint" style="margin-bottom:5px">眼镜配饰</div>
+          <div class="row" id="swGlass"></div>
+        </div>
+        <div>
+          <div class="hint" style="margin-bottom:5px">舞台背景（支持绿幕抠像）</div>
+          <div class="swatches" id="swBg"></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>导出视频</h2>
+        <div class="row">
+          <select id="vsrc" style="flex:1;min-width:200px">
+            <option value="aud">用上传的配音（视频带声音）</option>
+            <option value="tts">朗读上方文本（仅导出画面，无声）</option>
+          </select>
+          <select id="vres" style="width:auto">
+            <option value="720">720p</option>
+            <option value="1080" selected>1080p</option>
+          </select>
+          <select id="vfps" style="width:auto">
+            <option value="30" selected>30 fps</option>
+            <option value="60">60 fps</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <label><input type="checkbox" id="recsub" checked> 将字幕画面一并录进视频</label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="big" id="rec" type="button">● 开始录制并导出</button>
+          <button id="recstop" type="button">■ 提前结束</button>
+          <span class="hint" id="recst"></span>
+        </div>
+        <div class="hint" style="margin-top:8px">配音播放多久就录多久；录制时请保持本页在前台。浏览器自带的 TTS 朗读声音因系统安全限制无法被直接录进视频，如需带声音导出请使用「上传配音」。</div>
+        <div id="vout"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const lerp = (a, b, u) => a + (b - a) * u;
+const cl = (v, a, b) => Math.min(b, Math.max(a, v));
+const sm = u => u * u * (3 - 2 * u);
+const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+const R = Math.random;
+
+// ---- Dynamic appearance palette state ----
+const PAL = {
+  skin: '#f6d2b4',
+  skinShade: '#dfb08f',
+  sleeve: '#285f56',
+  sleeveShade: '#1d4942',
+  cuffGold: '#e5c478',
+  eyeColor: ['#694635', '#452b1f', '#23140e']
+};
+
+// ---- Build Anatomical Arms & Hands (with full palms for every hand pose!) ----
+function buildHandSVG() {
+  const S = PAL.skin, D = PAL.skinShade;
+  return `
+  <g data-s="open">
+    <ellipse cy="12" rx="10.5" ry="12" fill="${S}" stroke="${D}" stroke-width="1"/>
+    <rect x="-9.5" y="18" width="4.6" height="15" rx="2.3" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <rect x="-4.4" y="19" width="4.8" height="18" rx="2.4" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <rect x="0.8" y="19" width="4.8" height="17" rx="2.4" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <rect x="5.8" y="18" width="4.4" height="14" rx="2.2" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <ellipse cx="-11.5" cy="8.5" rx="4.2" ry="8.5" transform="rotate(26 -11.5 8.5)" fill="${S}" stroke="${D}" stroke-width=".9"/>
+  </g>
+  <g data-s="fist">
+    <ellipse cy="11.5" rx="11" ry="11.5" fill="${S}" stroke="${D}" stroke-width="1"/>
+    <circle cx="-7.2" cy="20" r="4" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <circle cx="-2.4" cy="21" r="4.1" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <circle cx="2.5" cy="21" r="4.1" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <circle cx="7.2" cy="19.5" r="3.9" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <ellipse cx="-2" cy="15.5" rx="8.5" ry="3.8" fill="${S}" stroke="${D}" stroke-width=".9"/>
+  </g>
+  <g data-s="point">
+    <ellipse cy="11.5" rx="10.5" ry="11" fill="${S}" stroke="${D}" stroke-width="1"/>
+    <rect x="-9" y="18" width="5" height="22" rx="2.5" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <circle cx="-1.5" cy="20" r="4" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <circle cx="3.2" cy="20" r="4" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <circle cx="7.5" cy="19" r="3.7" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <ellipse cx="-3" cy="15" rx="7.5" ry="3.6" fill="${S}" stroke="${D}" stroke-width=".9"/>
+  </g>
+  <g data-s="thumb">
+    <ellipse cy="11.5" rx="10.5" ry="11" fill="${S}" stroke="${D}" stroke-width="1"/>
+    <ellipse cx="-13" cy="6" rx="4.2" ry="10.5" transform="rotate(52 -13 6)" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <circle cx="-6.8" cy="20" r="3.9" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <circle cx="-2.2" cy="21" r="4" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <circle cx="2.4" cy="21" r="4" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <circle cx="6.8" cy="19.5" r="3.8" fill="${S}" stroke="${D}" stroke-width=".9"/>
+  </g>
+  <g data-s="peace">
+    <ellipse cy="11.5" rx="10.5" ry="11" fill="${S}" stroke="${D}" stroke-width="1"/>
+    <rect x="-9.5" y="18" width="4.8" height="21" rx="2.4" transform="rotate(10 -7 18)" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <rect x="-3.5" y="18.5" width="4.8" height="21.5" rx="2.4" transform="rotate(-11 -1 18)" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <circle cx="3.2" cy="20" r="3.8" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <circle cx="7.6" cy="19" r="3.6" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <ellipse cx="-2.5" cy="15.5" rx="7.2" ry="3.6" fill="${S}" stroke="${D}" stroke-width=".9"/>
+  </g>
+  <g data-s="heart">
+    <ellipse cy="11.5" rx="9.8" ry="11" fill="${S}" stroke="${D}" stroke-width="1"/>
+    <path d="M-8 18 C-7 34, 4 36, 7 20" fill="${S}" stroke="${D}" stroke-width=".9"/>
+    <ellipse cx="-9.5" cy="8.5" rx="3.8" ry="8" transform="rotate(20 -9.5 8.5)" fill="${S}" stroke="${D}" stroke-width=".9"/>
+  </g>`;
+}
+
+function makeArm(g, tx, mir) {
+  g.setAttribute('transform', `translate(${tx} 312)${mir ? ' scale(-1 1)' : ''}`);
+  g.innerHTML = `
+  <g class="u">
+    <line class="slv-u" y2="76" stroke="${PAL.sleeve}" stroke-width="33" stroke-linecap="round"/>
+    <line x1="-5" y1="8" x2="-5" y2="68" stroke="#ffffff" stroke-opacity="0.09" stroke-width="6" stroke-linecap="round"/>
+    <g class="f" transform="translate(0 76)">
+      <line class="slv-f" y2="70" stroke="${PAL.sleeve}" stroke-width="27" stroke-linecap="round"/>
+      <ellipse cy="70" rx="14.5" ry="4.5" fill="${PAL.sleeveShade}"/>
+      <path d="M-13.5 67 Q0 71 13.5 67" fill="none" stroke="${PAL.cuffGold}" stroke-width="2.4" stroke-linecap="round"/>
+      <g class="h" transform="translate(0 72)">${buildHandSVG()}</g>
+    </g>
+  </g>`;
+  const q = s => g.querySelector(s);
+  return { g, u: q('.u'), f: q('.f'), h: q('.h'), sh: [...g.querySelectorAll('[data-s]')] };
+}
+
+const AA = makeArm($('#armA'), 126, false);
+const AB = makeArm($('#armB'), 274, true);
+
+// ---- Expressions (brows, true eyelid openness 0..1, smile, blush, head tilt, mouth open/width, gaze, skew) ----
+const EXP = {
+  neutral:   { bL:[0,0],   bR:[0,0],   eye:[1,1],     smile:2.2, blush:.22, bLines:0,  tilt:0,  open:0,   w:15, look:[0,0],     skew:0 },
+  happy:     { bL:[-4,-4], bR:[-4,4],  eye:[.88,.88], smile:9.5, blush:.68, bLines:.7,tilt:2.5,open:2.5, w:18, look:[0,0],     skew:0 },
+  sad:       { bL:[2,-14], bR:[2,14],  eye:[.72,.72], smile:-5.5,blush:.05, bLines:0,  tilt:-4, open:0,   w:13, look:[0,.4],    skew:0 },
+  angry:     { bL:[5,16],  bR:[5,-16], eye:[.82,.82], smile:-4.5,blush:.32, bLines:0,  tilt:0,  open:0,   w:15, look:[0,0],     skew:0 },
+  surprised: { bL:[-10,-5],bR:[-10,5], eye:[1.15,1.15],smile:0,  blush:.25, bLines:0,  tilt:-1, open:13,  w:10, look:[0,0],     skew:0 },
+  thinking:  { bL:[-7,-6], bR:[2,-3],  eye:[.95,.92], smile:.5,  blush:.15, bLines:0,  tilt:6,  open:0,   w:13, look:[.85,-.75],skew:2.8 },
+  wink:      { bL:[-2,-2], bR:[-3,5],  eye:[1,.02],   smile:8.5, blush:.55, bLines:.4, tilt:3.5,open:2,   w:17, look:[0,0],     skew:0 },
+  shy:       { bL:[-2,-9], bR:[-2,9],  eye:[.84,.84], smile:6,   blush:.95, bLines:.95,tilt:-5, open:1,   w:14, look:[-.5,.35], skew:0 },
+  cool:      { bL:[2,6],   bR:[-4,4],  eye:[.76,.76], smile:5.5, blush:.12, bLines:0,  tilt:-4, open:0,   w:16, look:[.3,-.15], skew:2.6 }
+};
+const ENAME = {
+  neutral:'😐 平静', happy:'😊 开心', sad:'😢 难过', angry:'😠 生气',
+  surprised:'😮 惊讶', thinking:'🤔 思考', wink:'😉 眨眼', shy:'🥰 害羞', cool:'😎 自信'
+};
+
+// ---- Gestures (smooth poses with verified world angles & full-palm hand shapes) ----
+const REST = [10, -14, 4, 'open'];
+const O = (t, f, a) => a * Math.sin(2 * Math.PI * f * t);
+const GEST = {
+  wave:  { n:'👋 挥手', d:3.0, x:'happy',   f:t => ({ A:[68, 96 + O(t, 3.2, 22), O(t, 3.2, 14), 'open'], B:REST, hr:3 }) },
+  point: { n:'☝️ 要点', d:2.6, x:'thinking',f:t => ({ A:[42, 118, -6, 'point'], B:REST, hr:-3, hy:-2 }) },
+  thumb: { n:'👍 点赞', d:2.6, x:'happy',   f:t => ({ A:[26, 76, 0, 'thumb'], B:REST, hy:O(t, 2.4, 2) }) },
+  peace: { n:'✌️ 比耶', d:2.6, x:'wink',    f:t => ({ A:[48, 112, -8, 'peace'], B:REST, hr:4, hy:-2 }) },
+  heart: { n:'🫶 致意', d:2.6, x:'shy',     f:t => ({ A:[16, -112, 24, 'heart'], B:[16, -112, 24, 'heart'], hy:2 }) },
+  shrug: { n:'🤷 耸肩', d:2.6, x:'neutral', f:t => ({ A:[22, 68, 28, 'open'], B:[22, 68, 28, 'open'], hr:6, sh:-9, hy:-3 }) },
+  clap:  { n:'👏 鼓掌', d:2.6, x:'happy',   f:t => { const c = O(t, 4.2, 12); return { A:[8, -100 + c, 12, 'open'], B:[8, -100 + c, 12, 'open'] }; } },
+  palms: { n:'🙌 讲解', d:2.4, x:null,      f:t => ({ A:[20, 66 + O(t, 1.6, 7), 20, 'open'], B:[20, 66 - O(t, 1.6, 5), 20, 'open'], hy:O(t, 1.6, 1.5) }) },
+  nod:   { n:'🙂 点头', d:1.8, x:'happy',   f:t => ({ A:REST, B:REST, hy:O(t, 2.4, 6), hr:0 }) },
+  shake: { n:'🙅 摇头', d:2.0, x:'sad',     f:t => ({ A:REST, B:REST, hr:O(t, 2.4, 8.5), hx:O(t, 2.4, 3) }) },
+  bow:   { n:'🙇 鞠躬', d:2.6, x:'happy',   f:t => ({ A:[-4, -22, 0, 'open'], B:[-4, -22, 0, 'open'], by:20, hy:14, hr:0, eye:.06 }) },
+  cheer: { n:'🙆 欢呼', d:2.6, x:'happy',   f:t => ({ A:[148, 22 + O(t, 3, 14), 0, 'fist'], B:[148, 22 - O(t, 3, 14), 0, 'fist'], hy:-4 }) }
+};
+
+// ---- Animation State ----
+const st = {
+  bL:[0,0], bR:[0,0], eye:[1,1], smile:2.2, blush:.22, bLines:0,
+  tilt:0, open:0, w:15, lx:0, ly:0, skew:0,
+  A:[...REST], B:[...REST],
+  hx:0, hy:0, hr:0, by:0, sh:0,
+  hairSw:0, hairBob:0, pokeBounce:0
+};
+
+let exp = 'neutral', tmp = null, gest = null;
+let T = 0, last = performance.now();
+let blinkAt = 2.2, blink = -1, sacAt = 1.2, sacX = 0, sacY = 0, ptr = [0, 0], ptrActive = false;
+let beatAt = 2, prevTilt = 0;
+
+const talk = { on:false, ch:[], i:0, ph:0, amp:0, vis:'m', pause:0, rate:1 };
+const VIS = { a:[15, 19], e:[19, 9], i:[20, 6], o:[10, 15], u:[7.5, 9.5], m:[15, 0] };
+
+function updateStatusHUD() {
+  const dot = $('#statDot'), txt = $('#statTxt'), vp = $('#visPill'), vl = $('#visLbl');
+  const activeExp = tmp || exp;
+  if (rs.run) {
+    dot.className = 'dot rec';
+    txt.textContent = '录制视频中 · ' + (ENAME[activeExp] || activeExp);
+  } else if (mic.on) {
+    dot.className = 'dot mic';
+    txt.textContent = '麦克风实时驱动';
+  } else if (talk.on || aud.on) {
+    dot.className = 'dot';
+    txt.textContent = (aud.on ? '配音播放中 · ' : '说话中 · ') + (ENAME[activeExp] || activeExp);
+  } else {
+    dot.className = 'dot';
+    txt.textContent = '待机中 · ' + (ENAME[activeExp] || activeExp);
+  }
+  if (talk.on || aud.on || mic.on) {
+    vp.style.display = 'inline-flex';
+    vl.textContent = (aud.on ? aud.v : mic.on ? mic.v : talk.vis).toUpperCase();
+  } else {
+    vp.style.display = 'none';
+  }
+}
+
+function playG(k) {
+  if (!GEST[k]) return;
+  gest = { k, t0: T };
+  tmp = GEST[k].x || null;
+  updateStatusHUD();
+}
+
+function setExp(k) {
+  if (!EXP[k]) return;
+  exp = k;
+  tmp = null;
+  $$('#exps button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  updateStatusHUD();
+}
+
+// ---- Smooth Mouth Path & Closed-Mouth Single-Stroke Fix ----
+function mouthD(w, o, s, sk) {
+  const cL = -s * 0.72, cR = -s * 0.72 - sk, m = (cL + cR) / 2;
+  const yu = m + 1.2 + s * 0.88, yl = yu + o;
+  const ct = (8 * yu - (cL + cR)) / 6, cb = (8 * yl - (cL + cR)) / 6;
+  const f = n => n.toFixed(2);
+  const closed = `M${f(-w)},${f(cL)} C${f(-w * 0.55)},${f(ct)} ${f(w * 0.55)},${f(ct)} ${f(w)},${f(cR)}`;
+  const full = `${closed} C${f(w * 0.62)},${f(cb)} ${f(-w * 0.62)},${f(cb)} ${f(-w)},${f(cL)}Z`;
+  return { closed, full, yu, yl };
+}
+
+// Smooth arm boundary clamp (no discrete 3-degree jumps)
+function limArm(A) {
+  const a = A[0] * Math.PI / 180;
+  let b = A[1];
+  const xOut = 76 * Math.sin(a) + 72 * Math.sin(a + b * Math.PI / 180);
+  if (xOut > 106) {
+    const excess = xOut - 106;
+    b += excess * 0.8;
+  }
+  return [A[0], b, A[2]];
+}
+
+// ---- Main 60fps Frame Loop ----
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  T += dt;
+  const E = EXP[tmp || exp];
+
+  // Gaze (saccade + smooth pointer return)
+  sacAt -= dt;
+  if (sacAt <= 0) {
+    sacAt = 1.2 + R() * 2.8;
+    sacX = (R() - 0.5) * 1.1;
+    sacY = (R() - 0.5) * 0.7;
+  }
+  const fol = $('#follow').checked && ptrActive;
+  const lx = (fol ? ptr[0] : sacX) + E.look[0];
+  const ly = (fol ? ptr[1] : sacY) + E.look[1];
+
+  // Natural Blink
+  blinkAt -= dt;
+  if (blinkAt <= 0 && blink < 0) {
+    blink = 0;
+    blinkAt = 2.1 + R() * 3.6;
+  }
+  if (blink >= 0) {
+    blink += dt;
+    if (blink > 0.16) blink = -1;
+  }
+  const bl = blink < 0 ? 1 : Math.abs(1 - 2 * blink / 0.16) * 0.96 + 0.04;
+
+  // Gesture envelope
+  let g = { A:REST, B:REST, hr:0, hx:0, hy:0, by:0, sh:0, eye:1 }, env = 0;
+  if (gest) {
+    const u = (T - gest.t0) / GEST[gest.k].d;
+    if (u >= 1) {
+      gest = null;
+      tmp = null;
+      updateStatusHUD();
+    } else {
+      env = sm(cl(u / 0.2, 0, 1)) * sm(cl((1 - u) / 0.25, 0, 1));
+      Object.assign(g, GEST[gest.k].f(T - gest.t0));
+    }
+  }
+  const ang = (a, b) => [0, 1, 2].map(i => lerp(a[i], b[i], env));
+  const tA = ang(REST, g.A), tB = ang(REST, g.B);
+  const shA = env > 0.3 ? g.A[3] : 'open';
+  const shB = env > 0.3 ? g.B[3] : 'open';
+
+  // Speech / Audio / Mic Lip-Sync
+  let tOpen = E.open, tW = E.w, tSm = E.smile;
+  const autoBeat = $('#autoBeat').checked;
+
+  if (talk.on) {
+    if (talk.pause > 0) {
+      talk.pause -= dt;
+      talk.amp = damp(talk.amp, 0, 26, dt);
+    } else {
+      talk.ph += dt * talk.rate * 4.5;
+      if (talk.ph >= 1) {
+        talk.ph -= 1;
+        nextSyl();
+      }
+    }
+    const k = talk.pause > 0 ? 0 : talk.amp * Math.pow(Math.sin(Math.PI * cl(talk.ph, 0, 1)), 0.58);
+    const v = VIS[talk.vis];
+    tOpen = E.open * 0.35 + v[1] * k;
+    tW = lerp(E.w, v[0], k * 0.9);
+    if (autoBeat) {
+      beatAt -= dt;
+      if (beatAt <= 0 && !gest) {
+        beatAt = 1.9 + R() * 2.2;
+        playG(['palms', 'palms', 'point', 'nod'][R() * 4 | 0]);
+        tmp = null;
+      }
+    }
+  }
+
+  // Audio file or Live Mic FFT analysis
+  const activeAnalyser = aud.on ? aud.an : mic.on ? mic.an : null;
+  const activeAC = aud.on ? aud.AC : mic.on ? mic.AC : null;
+  const activeTD = aud.on ? aud.td : mic.on ? mic.td : null;
+  const activeFD = aud.on ? aud.fd : mic.on ? mic.fd : null;
+
+  if (activeAnalyser) {
+    activeAnalyser.getFloatTimeDomainData(activeTD);
+    let q = 0;
+    for (const v of activeTD) q += v * v;
+    const rms = Math.sqrt(q / activeTD.length);
+    activeAnalyser.getByteFrequencyData(activeFD);
+    const bw = activeAC.sampleRate / activeAnalyser.fftSize;
+    let ln = 0, ld = 0, ud = 0, tdSum = 0;
+    for (let i = Math.floor(180 / bw); i < Math.min(activeFD.length, Math.floor(3200 / bw)); i++) {
+      const freq = i * bw;
+      const w = Math.pow(activeFD[i] / 255, 2.8);
+      tdSum += w;
+      if (freq < 1000) { ln += w * freq; ld += w; }
+      else if (freq > 1700) ud += w;
+    }
+    const f1 = ld > 0 ? ln / ld : 0;
+    const up = tdSum > 0 ? ud / tdSum : 0;
+    const floor = mic.on ? 0.018 : 0.012;
+    const norm = mic.on ? 0.09 : 0.1;
+    const al = cl((rms - floor) / norm, 0, 1);
+    const v = al < 0.08 ? 'm' : up > 0.3 ? (f1 < 420 ? 'i' : 'e') : f1 > 640 ? 'a' : f1 > 470 ? 'o' : 'u';
+
+    if (aud.on) {
+      aud.v = v;
+      $('#ameter').style.width = Math.round(al * 100) + '%';
+    } else {
+      mic.v = v;
+    }
+    tOpen = E.open * 0.35 + VIS[v][1] * al * 1.18;
+    tW = lerp(E.w, VIS[v][0], al * 0.9);
+
+    if (autoBeat && al > 0.22) {
+      beatAt -= dt;
+      if (beatAt <= 0 && !gest) {
+        beatAt = 2.1 + R() * 2.2;
+        playG(['palms', 'palms', 'point', 'nod'][R() * 4 | 0]);
+        tmp = null;
+      }
+    }
+  } else if ($('#ameter')) {
+    $('#ameter').style.width = '0%';
+  }
+
+  // Smooth spring / damping interpolation
+  const kk = (talk.on || aud.on || mic.on) ? 25 : 14;
+  st.open = damp(st.open, tOpen, kk, dt);
+  st.w = damp(st.w, tW, kk, dt);
+  st.smile = damp(st.smile, tSm, 10, dt);
+  st.skew = damp(st.skew, E.skew, 10, dt);
+
+  for (const i of [0, 1]) {
+    st.bL[i] = damp(st.bL[i], E.bL[i], 13, dt);
+    st.bR[i] = damp(st.bR[i], E.bR[i], 13, dt);
+  }
+  const ef = lerp(1, g.eye, env);
+  st.eye[0] = damp(st.eye[0], E.eye[0] * ef, 15, dt);
+  st.eye[1] = damp(st.eye[1], E.eye[1] * ef, 15, dt);
+  st.blush = damp(st.blush, E.blush, 8, dt);
+  st.bLines = damp(st.bLines, E.bLines, 8, dt);
+
+  st.pokeBounce = damp(st.pokeBounce, 0, 12, dt);
+  st.tilt = damp(st.tilt, E.tilt + g.hr * env, 10, dt);
+  st.hx = damp(st.hx, g.hx * env + lx * 2.2, 10, dt);
+  st.hy = damp(st.hy, g.hy * env + Math.sin(T * 1.55) * 1.3 + st.pokeBounce, 12, dt);
+  st.lx = damp(st.lx, lx, 16, dt);
+  st.ly = damp(st.ly, ly, 16, dt);
+  st.by = damp(st.by, g.by * env + Math.sin(T * 1.65) * 1.7 + st.pokeBounce * 0.4, 10, dt);
+  st.sh = damp(st.sh, g.sh * env, 12, dt);
+
+  // Secondary hair sway physics reacting to head tilt velocity & gentle breeze
+  const tiltVel = (st.tilt - prevTilt) / Math.max(0.001, dt);
+  prevTilt = st.tilt;
+  const targetHairSw = cl(-st.tilt * 0.35 - tiltVel * 0.04 + Math.sin(T * 1.2) * 1.1, -9, 9);
+  st.hairSw = damp(st.hairSw, targetHairSw, 7, dt);
+  st.hairBob = damp(st.hairBob, st.hy * 0.35, 11, dt);
+
+  for (const i of [0, 1, 2]) {
+    st.A[i] = damp(st.A[i], tA[i], 14, dt);
+    st.B[i] = damp(st.B[i], tB[i], 14, dt);
+  }
+
+  // ---- Apply SVG Transforms ----
+  $('#body').setAttribute('transform', `translate(0 ${st.by.toFixed(2)})`);
+  const headRot = st.tilt + st.lx * 2.2;
+  $('#headG').setAttribute('transform', `translate(${st.hx.toFixed(2)} ${st.hy.toFixed(2)}) rotate(${headRot.toFixed(2)} 200 245)`);
+
+  // 2.5D Head Parallax: facial features shift slightly with gaze, ears shift subtly opposite!
+  const px = cl(st.lx, -1.4, 1.4) * 3.8;
+  const py = cl(st.ly, -1.4, 1.4) * 2.4;
+  $('#faceFeatures').setAttribute('transform', `translate(${px.toFixed(2)} ${py.toFixed(2)})`);
+  $('#earL').setAttribute('transform', `translate(${(136 - px * 0.35).toFixed(2)} ${(174 - py * 0.25).toFixed(2)})`);
+  $('#earR').setAttribute('transform', `translate(${(264 - px * 0.35).toFixed(2)} ${(174 - py * 0.25).toFixed(2)})`);
+
+  // Hair sway (locked to head vertical/horizontal motion so bow never detaches)
+  $('#backHairG').setAttribute('transform', `translate(${st.hx.toFixed(2)} ${(st.by + st.hy).toFixed(2)}) rotate(${(headRot * 0.78 + st.hairSw).toFixed(2)} 200 130)`);
+  $('#frontHairG').setAttribute('transform', `rotate(${(st.hairSw * 0.32).toFixed(2)} 200 85)`);
+
+  // True Eyelid Openness (1 = fully open, 0 = closed)
+  const eoL = cl(st.eye[0] * bl, 0.02, 1.15);
+  const eoR = cl(st.eye[1] * bl, 0.02, 1.15);
+  const lidY = eo => (1 - cl(eo, 0, 1)) * 20; // slides upper eyelid down from -40..-10 to cover eyeball completely
+  const lowY = eo => eo > 1 ? 3 : (1 - cl(eo, 0, 1)) * -3.5;
+
+  $('#lidUpL').setAttribute('transform', `translate(0 ${lidY(eoL).toFixed(2)})`);
+  $('#lidUpR').setAttribute('transform', `translate(0 ${lidY(eoR).toFixed(2)})`);
+  $('#lidDnL').setAttribute('transform', `translate(0 ${lowY(eoL).toFixed(2)})`);
+  $('#lidDnR').setAttribute('transform', `translate(0 ${lowY(eoR).toFixed(2)})`);
+
+  // Upper lash curve + wing follow eyelid cleanly down to closed smile-lash
+  const lashC = eo => {
+    const t = cl(eo, 0, 1);
+    const cy = lerp(9, -13, t);
+    const yEnd = lerp(3.5, 0.5, t);
+    const wy = yEnd - lerp(0.5, 2.5, t);
+    return `M-18.5 ${wy.toFixed(2)} L-16 ${yEnd.toFixed(2)} Q0 ${cy.toFixed(2)} 15.5 ${yEnd.toFixed(2)}`;
+  };
+  const lashCR = eo => {
+    const t = cl(eo, 0, 1);
+    const cy = lerp(9, -13, t);
+    const yEnd = lerp(3.5, 0.5, t);
+    const wy = yEnd - lerp(0.5, 2.5, t);
+    return `M-15.5 ${yEnd.toFixed(2)} Q0 ${cy.toFixed(2)} 16 ${yEnd.toFixed(2)} L18.5 ${wy.toFixed(2)}`;
+  };
+  $('#lashUpL').setAttribute('d', lashC(eoL));
+  $('#lashUpR').setAttribute('d', lashCR(eoR));
+
+  // Iris tracking
+  const ix = cl(st.lx, -1.4, 1.4) * 4.4;
+  const iy = cl(st.ly, -1.4, 1.4) * 3.0;
+  $('#irL').setAttribute('transform', `translate(${ix.toFixed(2)} ${iy.toFixed(2)})`);
+  $('#irR').setAttribute('transform', `translate(${ix.toFixed(2)} ${iy.toFixed(2)})`);
+
+  // Eyebrows
+  $('#bL').setAttribute('transform', `translate(170 ${(142 + st.bL[0]).toFixed(2)}) rotate(${st.bL[1].toFixed(2)})`);
+  $('#bR').setAttribute('transform', `translate(230 ${(142 + st.bR[0]).toFixed(2)}) rotate(${st.bR[1].toFixed(2)})`);
+
+  // Blush
+  $('#blL').setAttribute('opacity', st.blush.toFixed(2));
+  $('#blR').setAttribute('opacity', st.blush.toFixed(2));
+  $('#blushLines').setAttribute('opacity', st.bLines.toFixed(2));
+
+  // Mouth (single stroke when closed, cavity+teeth+tongue when open)
+  const op = Math.max(0, st.open);
+  const m = mouthD(st.w, op, st.smile, st.skew);
+  const isClosed = op < 0.7;
+  $('#mIn').setAttribute('d', m.full);
+  $('#mcp').setAttribute('d', m.full);
+  $('#mLip').setAttribute('d', isClosed ? m.closed : m.full);
+  $('#mIn').setAttribute('opacity', cl((op - 0.3) / 2.2, 0, 1).toFixed(2));
+
+  const te = $('#teeth'), to = $('#tongue');
+  te.setAttribute('x', -st.w * 0.92);
+  te.setAttribute('width', st.w * 1.84);
+  te.setAttribute('y', m.yu - 1.5);
+  te.setAttribute('height', op > 3.5 ? Math.min(op * 0.42, 6.5) : 0);
+  to.setAttribute('cx', 0);
+  to.setAttribute('cy', m.yl - 1.5);
+  to.setAttribute('rx', st.w * 0.48);
+  to.setAttribute('ry', op > 4.5 ? Math.min(5.2, op * 0.32) : 0);
+
+  // Arms
+  for (const [armObj, A, sh] of [[AA, limArm(st.A), shA], [AB, limArm(st.B), shB]]) {
+    armObj.u.setAttribute('transform', `rotate(${A[0].toFixed(2)})`);
+    armObj.f.setAttribute('transform', `translate(0 76) rotate(${A[1].toFixed(2)})`);
+    armObj.h.setAttribute('transform', `translate(0 72) rotate(${A[2].toFixed(2)})`);
+    armObj.sh.forEach(el => el.style.display = el.dataset.s === sh ? '' : 'none');
+  }
+  $('#armA').setAttribute('transform', `translate(126 ${(312 + st.sh).toFixed(2)})`);
+  $('#armB').setAttribute('transform', `translate(274 ${(312 + st.sh).toFixed(2)}) scale(-1 1)`);
+
+  if (talk.on || aud.on || mic.on) {
+    $('#visLbl').textContent = (aud.on ? aud.v : mic.on ? mic.v : talk.vis).toUpperCase();
+  }
+  requestAnimationFrame(frame);
+}
+
+function nextSyl() {
+  const c = talk.ch[talk.i++ % Math.max(1, talk.ch.length)] || '';
+  if (/[，。！？、；：,.!?;:…\n]/.test(c)) {
+    talk.pause = /[。！？.!?\n]/.test(c) ? 0.36 / talk.rate : 0.18 / talk.rate;
+    talk.vis = 'm';
+    if (/[?？]/.test(c)) playG('shake');
+    if (/[!！]/.test(c) && !gest) {
+      tmp = 'surprised';
+      setTimeout(() => { if (!gest) tmp = null; }, 450);
+    }
+    return;
+  }
+  const lc = c.toLowerCase();
+  if (/[aeiou]/.test(lc)) talk.vis = lc.match(/[aeiou]/)[0];
+  else if (/[bpmfw]/.test(lc)) talk.vis = 'm';
+  else talk.vis = 'aeoiuae'[c.charCodeAt(0) % 7];
+  talk.amp = 0.72 + R() * 0.28;
+}
+
+// ---- Speech Synthesis & Tag Parsing (Race-condition Free) ----
+let segs = [], si = 0, voices = [], speechGen = 0;
+const tts = 'speechSynthesis' in window;
+
+function loadV() {
+  voices = tts ? speechSynthesis.getVoices() : [];
+  const sel = $('#voice'), cur = sel.value;
+  sel.length = 1;
+  [...voices]
+    .sort((a, b) => (b.lang.startsWith('zh') - a.lang.startsWith('zh')) || a.name.localeCompare(b.name))
+    .forEach(v => {
+      const o = document.createElement('option');
+      o.value = v.name;
+      o.textContent = `${v.name} (${v.lang})`;
+      sel.appendChild(o);
+    });
+  sel.value = [...sel.options].some(o => o.value === cur) ? cur : 'auto';
+}
+
+function pickVoice(cjk) {
+  const lg = cjk ? 'zh' : 'en', sel = $('#voice').value;
+  const pool = voices.filter(v => v.lang.toLowerCase().startsWith(lg));
+  if (sel !== 'auto') {
+    const v = voices.find(v => v.name === sel);
+    if (v && v.lang.toLowerCase().startsWith(lg)) return v;
+  }
+  return pool.find(v => /natural|online|xiaoxiao|xiaoyi|yunxi|yunjian|tingting|meijia|sinji/i.test(v.name)) || pool[0];
+}
+
+if (tts) {
+  loadV();
+  speechSynthesis.onvoiceschanged = loadV;
+}
+
+const TAG = {
+  '开心':'happy', '难过':'sad', '生气':'angry', '惊讶':'surprised',
+  '思考':'thinking', '平静':'neutral', '眨眼':'wink', '害羞':'shy', '自信':'cool'
+};
+const GTAG = {
+  '挥手':'wave', '要点':'point', '点赞':'thumb', '比耶':'peace',
+  '致意':'heart', '比心':'heart', '耸肩':'shrug', '鼓掌':'clap',
+  '讲解':'palms', '点头':'nod', '摇头':'shake', '鞠躬':'bow', '欢呼':'cheer'
+};
+for (const k in GEST) GTAG[k] = k;
+for (const k in EXP) TAG[k] = k;
+
+function parse(t) {
+  const out = [];
+  let e = null, g = null, re = /\[(.*?)\]/g, idx = 0, m;
+  const push = x => {
+    if (x.trim() || g || e) {
+      out.push({ e, g, t: x });
+      g = null;
+      e = null;
+    }
+  };
+  while ((m = re.exec(t))) {
+    if (m.index > idx) push(t.slice(idx, m.index));
+    const n = m[1].trim(), k = n.toLowerCase();
+    if (TAG[n] || TAG[k]) e = TAG[n] || TAG[k];
+    else if (GTAG[n] || GTAG[k]) {
+      if (g) push('');
+      g = GTAG[n] || GTAG[k];
+    }
+    idx = re.lastIndex;
+  }
+  if (idx < t.length) push(t.slice(idx));
+  else if (g || e) push('');
+  return out;
+}
+
+function stop() {
+  speechGen++;
+  if (tts) speechSynthesis.cancel();
+  talk.on = false;
+  segs = [];
+  $('#sub').style.display = 'none';
+  updateStatusHUD();
+}
+
+function say() {
+  stop();
+  stopAudio();
+  stopMic();
+  segs = parse($('#txt').value);
+  si = 0;
+  if (segs.length) seg(speechGen);
+}
+
+function seg(gen) {
+  if (gen !== speechGen) return;
+  if (si >= segs.length) {
+    talk.on = false;
+    updateStatusHUD();
+    setTimeout(() => {
+      if (gen !== speechGen) return;
+      $('#sub').style.display = 'none';
+      if (!gest) setExp('neutral');
+    }, 380);
+    return;
+  }
+  const s = segs[si], rate = +$('#rate').value;
+  if (s.e) setExp(s.e);
+  if (s.g) playG(s.g);
+
+  if (!s.t.trim()) {
+    talk.on = false;
+    $('#sub').style.display = 'none';
+    updateStatusHUD();
+    const waitMs = s.g ? GEST[s.g].d * 650 : 350;
+    setTimeout(() => {
+      if (gen !== speechGen) return;
+      si++;
+      seg(gen);
+    }, waitMs);
+    return;
+  }
+
+  talk.ch = [...s.t.replace(/\s+/g, '')];
+  talk.i = 0;
+  talk.ph = 0;
+  talk.rate = rate;
+  talk.on = true;
+  talk.pause = 0;
+  $('#sub').textContent = s.t.trim();
+  $('#sub').style.display = 'block';
+  updateStatusHUD();
+
+  const next = () => {
+    if (gen !== speechGen) return;
+    si++;
+    seg(gen);
+  };
+
+  if (tts && !$('#mute').checked) {
+    const u = new SpeechSynthesisUtterance(s.t);
+    u.rate = rate;
+    const cjk = /[\u4e00-\u9fff]/.test(s.t);
+    u.lang = cjk ? 'zh-CN' : 'en-US';
+    const v = pickVoice(cjk);
+    if (v) u.voice = v;
+    u.pitch = +$('#pitch').value;
+    u.onboundary = () => { if (gen === speechGen) talk.ph = Math.max(talk.ph, 0.95); };
+    u.onend = next;
+    u.onerror = next;
+    speechSynthesis.speak(u);
+  } else {
+    setTimeout(next, Math.max(900, s.t.replace(/\s/g, '').length * 205 / rate));
+  }
+}
+
+// ---- Audio Upload & Playback ----
+const aud = { el:null, AC:null, an:null, src:null, on:false, v:'m', url:'' };
+const mic = { stream:null, AC:null, an:null, src:null, on:false, v:'m' };
+
+function ensureAud() {
+  if (!aud.AC) aud.AC = new (window.AudioContext || window.webkitAudioContext)();
+  if (!aud.src && aud.el) {
+    aud.src = aud.AC.createMediaElementSource(aud.el);
+    aud.an = aud.AC.createAnalyser();
+    aud.an.fftSize = 1024;
+    aud.an.smoothingTimeConstant = 0.35;
+    aud.src.connect(aud.an);
+    aud.an.connect(aud.AC.destination);
+    aud.td = new Float32Array(aud.an.fftSize);
+    aud.fd = new Uint8Array(aud.an.frequencyBinCount);
+  }
+}
+
+function stopAudio() {
+  if (aud.el) aud.el.pause();
+  aud.on = false;
+  updateStatusHUD();
+}
+
+function fmtSec(sec) {
+  if (!isFinite(sec)) return '0:00';
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+$('#aud').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (aud.el) {
+    aud.el.pause();
+    if (aud.url) URL.revokeObjectURL(aud.url);
+  }
+  aud.url = URL.createObjectURL(f);
+  aud.el = new Audio(aud.url);
+  aud.src = null;
+  aud.el.onloadedmetadata = () => {
+    $('#aseek').disabled = false;
+    $('#aseek').max = aud.el.duration || 100;
+    $('#atime').textContent = `0:00 / ${fmtSec(aud.el.duration)} (${f.name})`;
+  };
+  aud.el.ontimeupdate = () => {
+    if (!aud.el) return;
+    $('#aseek').value = aud.el.currentTime;
+    $('#atime').textContent = `${fmtSec(aud.el.currentTime)} / ${fmtSec(aud.el.duration)}`;
+  };
+  aud.el.onended = aud.el.onpause = () => {
+    aud.on = false;
+    updateStatusHUD();
+  };
+};
+
+$('#aseek').oninput = e => {
+  if (aud.el) aud.el.currentTime = +e.target.value;
+};
+
+$('#aplay').onclick = async () => {
+  if (!aud.el) { $('#aud').click(); return; }
+  stop();
+  stopMic();
+  ensureAud();
+  await aud.AC.resume();
+  aud.el.currentTime = 0;
+  await aud.el.play();
+  aud.on = true;
+  beatAt = 1.2;
+  updateStatusHUD();
+};
+$('#astop').onclick = stopAudio;
+
+// ---- Live Microphone Lip-Sync ----
+async function stopMic() {
+  if (mic.stream) {
+    mic.stream.getTracks().forEach(t => t.stop());
+    mic.stream = null;
+  }
+  if (mic.src) {
+    try { mic.src.disconnect(); } catch (e) {}
+    mic.src = null;
+  }
+  mic.on = false;
+  $('#micBtn').textContent = '🎙️ 开启麦克风实时驱动';
+  $('#micBtn').classList.remove('danger');
+  $('#micSt').textContent = '未开启';
+  updateStatusHUD();
+}
+
+$('#micBtn').onclick = async () => {
+  if (mic.on) { stopMic(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $('#micSt').textContent = '当前环境不支持麦克风接口';
+    return;
+  }
+  try {
+    stop();
+    stopAudio();
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (!mic.AC) mic.AC = new (window.AudioContext || window.webkitAudioContext)();
+    await mic.AC.resume();
+    mic.stream = stream;
+    mic.src = mic.AC.createMediaStreamSource(stream);
+    mic.an = mic.AC.createAnalyser();
+    mic.an.fftSize = 1024;
+    mic.an.smoothingTimeConstant = 0.35;
+    mic.src.connect(mic.an);
+    mic.td = new Float32Array(mic.an.fftSize);
+    mic.fd = new Uint8Array(mic.an.frequencyBinCount);
+    mic.on = true;
+    $('#micBtn').textContent = '■ 关闭麦克风';
+    $('#micBtn').classList.add('danger');
+    $('#micSt').textContent = '正在实时收音中…';
+    updateStatusHUD();
+  } catch (err) {
+    $('#micSt').textContent = '无法获取麦克风权限：' + (err.message || err.name);
+  }
+};
+
+// ---- Appearance & Stage Customization (Self-contained SVG attributes for export!) ----
+const HAIRS = [
+  { id:'ink',    n:'深黑茶', c0:'#2c2836', c1:'#1d1a24', c2:'#14111a', shine:'#6d677e', brow:'#241e27' },
+  { id:'chest',  n:'暖栗棕', c0:'#6c4438', c1:'#4c2e25', c2:'#361f18', shine:'#a07264', brow:'#462b22' },
+  { id:'mist',   n:'雾霾蓝', c0:'#435b7a', c1:'#2e4159', c2:'#1e2b3d', shine:'#839ec0', brow:'#2b3c52' },
+  { id:'silver', n:'星光银', c0:'#8c93a3', c1:'#676e7e', c2:'#484e5c', shine:'#cfd5e3', brow:'#565d6b' },
+  { id:'sakura', n:'樱雾粉', c0:'#a8647b', c1:'#82485c', c2:'#5e3040', shine:'#dba4b7', brow:'#6e3b4d' }
+];
+const OUTFITS = [
+  { id:'teal',   n:'墨绿学院', c0:'#357b6d', c1:'#285f56', c2:'#1d4942', lapel:'#214f47', tie:'#d48c6a', s0:'#fcfaf5', s1:'#e8e2d6' },
+  { id:'navy',   n:'藏青商务', c0:'#374d75', c1:'#263859', c2:'#1a2740', lapel:'#1e2c48', tie:'#c95b63', s0:'#ffffff', s1:'#e4e8f0' },
+  { id:'camel',  n:'暖杏休闲', c0:'#b88e66', c1:'#946f4d', c2:'#705136', lapel:'#7b5b3d', tie:'#466960', s0:'#fffcf7', s1:'#efe5d5' },
+  { id:'noir',   n:'极夜酷黑', c0:'#3a3d47', c1:'#262830', c2:'#18191f', lapel:'#1e2027', tie:'#5ec7b8', s0:'#e8ebf0', s1:'#cdd2dc' }
+];
+const BGS = [
+  { id:'warm',   n:'暖阳米色', s0:'#f5e9d7', s1:'#dcc6a7', glow:'#fff8ea', decor:true },
+  { id:'studio', n:'演播室蓝', s0:'#dce8f5', s1:'#a7bed8', glow:'#f0f7ff', decor:true },
+  { id:'night',  n:'夜间微光', s0:'#202435', s1:'#111420', glow:'#6fc2b6', decor:true },
+  { id:'clean',  n:'极简纯白', s0:'#f9f9fa', s1:'#eceef2', glow:'#ffffff', decor:false },
+  { id:'green',  n:'绿幕抠像', s0:'#00b140', s1:'#00b140', glow:'#00b140', decor:false }
+];
+
+function applyHair(h) {
+  $('#hairS0').setAttribute('stop-color', h.c0);
+  $('#hairS1').setAttribute('stop-color', h.c1);
+  $('#hairS2').setAttribute('stop-color', h.c2);
+  $('#hairBS0').setAttribute('stop-color', h.c1);
+  $('#hairBS1').setAttribute('stop-color', h.c2);
+  $('#hairShine').setAttribute('stroke', h.shine);
+  $('#bL path').setAttribute('stroke', h.brow);
+  $('#bR path').setAttribute('stroke', h.brow);
+  $$('#swHair .sw').forEach(b => b.classList.toggle('on', b.dataset.id === h.id));
+}
+
+function applyOutfit(o) {
+  PAL.sleeve = o.c1;
+  PAL.sleeveShade = o.c2;
+  $('#coatS0').setAttribute('stop-color', o.c0);
+  $('#coatS1').setAttribute('stop-color', o.c1);
+  $('#coatS2').setAttribute('stop-color', o.c2);
+  $('#lapelL').setAttribute('fill', o.lapel);
+  $('#lapelR').setAttribute('fill', o.lapel);
+  $('#neckTie').setAttribute('fill', o.tie);
+  $('#shirtS0').setAttribute('stop-color', o.s0);
+  $('#shirtS1').setAttribute('stop-color', o.s1);
+  $$('#armA .slv-u, #armA .slv-f, #armB .slv-u, #armB .slv-f').forEach(el => el.setAttribute('stroke', o.c1));
+  $$('#swOutfit .sw').forEach(b => b.classList.toggle('on', b.dataset.id === o.id));
+}
+
+function applyGlass(mode) {
+  $('#glassesG').style.display = mode === 'none' ? 'none' : '';
+  $('#glRound').style.display = mode === 'round' ? '' : 'none';
+  $('#glSquare').style.display = mode === 'square' ? '' : 'none';
+  $$('#swGlass button').forEach(b => b.classList.toggle('on', b.dataset.id === mode));
+}
+
+function applyBg(b) {
+  $('#bgS0').setAttribute('stop-color', b.s0);
+  $('#bgS1').setAttribute('stop-color', b.s1);
+  $('#glowS0').setAttribute('stop-color', b.glow);
+  $('#glowS1').setAttribute('stop-color', b.glow);
+  $('#bgGlow').style.display = b.id === 'green' ? 'none' : '';
+  $('#bgDecor').style.display = b.decor ? '' : 'none';
+  $$('#swBg .sw').forEach(el => el.classList.toggle('on', el.dataset.id === b.id));
+}
+
+// ---- Video Export (SVG -> Canvas with optional burned-in subtitles & audio!) ----
+const rs = { rec:null, run:false, chunks:[], iv:null, outUrl:'' };
+
+function pickMime() {
+  const c = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm'
+  ];
+  return c.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+}
+
+function drawCanvasSubtitles(cx, Ww, Hh, text) {
+  if (!text) return;
+  const padX = Math.round(Ww * 0.05);
+  const maxW = Ww - padX * 2 - 28;
+  const fontSize = Math.round(Hh * 0.032);
+  cx.save();
+  cx.font = `600 ${fontSize}px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif`;
+  // Word/character wrap
+  const lines = [];
+  let line = '';
+  for (const ch of text) {
+    const test = line + ch;
+    if (cx.measureText(test).width > maxW && line) {
+      lines.push(line);
+      line = ch;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+
+  const lineH = Math.round(fontSize * 1.38);
+  const boxH = lines.length * lineH + 22;
+  const boxY = Hh - boxH - Math.round(Hh * 0.03);
+  const boxW = Ww - padX * 2;
+  const rad = 14;
+
+  cx.fillStyle = 'rgba(14, 15, 20, 0.78)';
+  cx.beginPath();
+  cx.moveTo(padX + rad, boxY);
+  cx.arcTo(padX + boxW, boxY, padX + boxW, boxY + boxH, rad);
+  cx.arcTo(padX + boxW, boxY + boxH, padX, boxY + boxH, rad);
+  cx.arcTo(padX, boxY + boxH, padX, boxY, rad);
+  cx.arcTo(padX, boxY, padX + boxW, boxY, rad);
+  cx.closePath();
+  cx.fill();
+
+  cx.fillStyle = '#ffffff';
+  cx.textAlign = 'center';
+  cx.textBaseline = 'middle';
+  lines.forEach((ln, i) => {
+    cx.fillText(ln, Ww / 2, boxY + 11 + lineH * (i + 0.5));
+  });
+  cx.restore();
+}
+
+async function startRec() {
+  if (rs.run) return;
+  const src = $('#vsrc').value, st2 = $('#recst');
+  if (!window.MediaRecorder) {
+    st2.textContent = '当前浏览器不支持录制，请使用 Chrome / Edge 桌面端';
+    return;
+  }
+  if (src === 'aud' && !aud.el) {
+    st2.textContent = '请先在「声音与配音」里上传配音文件';
+    return;
+  }
+
+  const mime = pickMime();
+  const Hh = +$('#vres').value;
+  const Ww = Math.round(Hh * 0.8);
+  const fps = +$('#vfps').value;
+  const cv = document.createElement('canvas');
+  cv.width = Ww;
+  cv.height = Hh;
+  const cx = cv.getContext('2d');
+  const stream = cv.captureStream(fps);
+  let dest = null;
+
+  if (src === 'aud') {
+    ensureAud();
+    dest = aud.AC.createMediaStreamDestination();
+    aud.an.connect(dest);
+    dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+  }
+
+  const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: Hh >= 1080 ? 8e6 : 5e6 } : {});
+  rs.chunks = [];
+  rec.ondataavailable = e => { if (e.data.size) rs.chunks.push(e.data); };
+  rec.onstop = () => {
+    rs.run = false;
+    if (rs.iv) { clearInterval(rs.iv); rs.iv = null; }
+    if (dest) try { aud.an.disconnect(dest); } catch (e) {}
+    if (aud.el) aud.el.onended = () => { aud.on = false; updateStatusHUD(); };
+    if (rs.outUrl) URL.revokeObjectURL(rs.outUrl);
+
+    const type = (rec.mimeType || mime || 'video/webm').split(';')[0];
+    const ext = type.includes('mp4') ? 'mp4' : 'webm';
+    const blob = new Blob(rs.chunks, { type });
+    const url = URL.createObjectURL(blob);
+    rs.outUrl = url;
+    $('#vout').innerHTML = `
+      <video controls playsinline src="${url}" style="width:100%;max-width:320px;border-radius:10px;margin-top:10px;display:block;border:1px solid var(--ln)"></video>
+      <div class="row" style="margin-top:8px">
+        <a href="${url}" download="数字人.${ext}"><button class="big" type="button">⬇ 下载视频 (${ext.toUpperCase()})</button></a>
+      </div>`;
+    st2.textContent = `已完成：${(blob.size / 1048576).toFixed(1)} MB`;
+    $('#rec').disabled = false;
+    updateStatusHUD();
+  };
+
+  rs.rec = rec;
+  rs.run = true;
+  $('#rec').disabled = true;
+  st2.textContent = '录制中…';
+  $('#vout').innerHTML = '';
+  updateStatusHUD();
+
+  (async function pump() {
+    const sv = $('#sv');
+    while (rs.run) {
+      const c2 = sv.cloneNode(true);
+      c2.setAttribute('width', Ww);
+      c2.setAttribute('height', Hh);
+      const im = new Image();
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c2));
+      try {
+        await im.decode();
+        if (!rs.run) break;
+        cx.drawImage(im, 0, 0, Ww, Hh);
+        if ($('#recsub').checked && $('#sub').style.display !== 'none') {
+          drawCanvasSubtitles(cx, Ww, Hh, $('#sub').textContent.trim());
+        }
+      } catch (e) {}
+      await new Promise(r => requestAnimationFrame(r));
+    }
+  })();
+
+  rec.start(250);
+  if (src === 'aud') {
+    stop();
+    stopMic();
+    await aud.AC.resume();
+    aud.el.currentTime = 0;
+    aud.el.onended = () => {
+      aud.on = false;
+      updateStatusHUD();
+      setTimeout(stopRec, 450);
+    };
+    await aud.el.play();
+    aud.on = true;
+    beatAt = 1.2;
+    updateStatusHUD();
+  } else {
+    say();
+    rs.iv = setInterval(() => {
+      if (!talk.on && si >= segs.length) {
+        clearInterval(rs.iv);
+        rs.iv = null;
+        setTimeout(stopRec, 500);
+      }
+    }, 180);
+  }
+}
+
+function stopRec() {
+  if (rs.iv) { clearInterval(rs.iv); rs.iv = null; }
+  if (rs.run && rs.rec && rs.rec.state !== 'inactive') {
+    rs.rec.stop();
+    stop();
+    stopAudio();
+  }
+}
+
+$('#rec').onclick = startRec;
+$('#recstop').onclick = stopRec;
+
+// ---- Wire Up UI & Interactive Events ----
+// Tabs
+$$('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    $$('.tab-btn').forEach(b => b.classList.toggle('on', b === btn));
+    $$('.panel').forEach(p => p.classList.toggle('on', p.id === 'panel-' + btn.dataset.tab));
+  };
+});
+
+// Theme Toggle
+$('#themeBtn').onclick = () => {
+  const root = document.documentElement;
+  const darkSys = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const curDark = root.dataset.theme === 'dark' || (!root.dataset.theme && darkSys);
+  root.dataset.theme = curDark ? 'light' : 'dark';
+};
+
+// Reset button
+$('#resetCharBtn').onclick = () => {
+  stop();
+  stopAudio();
+  stopMic();
+  gest = null;
+  setExp('neutral');
+};
+
+// Expressions & Gestures
+for (const k in EXP) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = ENAME[k];
+  b.dataset.k = k;
+  b.onclick = () => setExp(k);
+  $('#exps').appendChild(b);
+}
+for (const k in GEST) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = GEST[k].n;
+  b.onclick = () => playG(k);
+  $('#gests').appendChild(b);
+}
+
+// Presets & Tags
+const PRE = [
+  ['中文 · 主播开场', '大家好，我是你的全新数字人主播！[开心][挥手]今天我们来聊聊高效学习的几个关键习惯。[思考]先别急着堆时间，[要点]我们一起来看看科学的方法。'],
+  ['中文 · 全情绪演示', '[开心]太好了，今天阳光真不错！[害羞]谢谢大家的点赞支持～[难过]可是有点舍不得结束。[生气]这件事可不能马虎！[惊讶]哇，你说的是真的吗？[自信]交给我没问题！[比耶]'],
+  ['English · Showcase', 'Hello! I am your upgraded two D digital human. [happy][wave] I have smooth eyelids, layered hair physics, and full hand gestures. [peace] Isn\'t that awesome?']
+];
+PRE.forEach((p, i) => {
+  const o = document.createElement('option');
+  o.value = i;
+  o.textContent = p[0];
+  $('#pre').appendChild(o);
+});
+$('#pre').onchange = () => $('#txt').value = PRE[$('#pre').value][1];
+$('#txt').value = PRE[0][1];
+
+const NZ = { happy:'开心', sad:'难过', angry:'生气', surprised:'惊讶', thinking:'思考', neutral:'平静', wink:'眨眼', shy:'害羞', cool:'自信' };
+function ins(t) {
+  const ta = $('#txt'), a = ta.selectionStart, b = ta.selectionEnd;
+  ta.value = ta.value.slice(0, a) + t + ta.value.slice(b);
+  ta.focus();
+  ta.selectionStart = ta.selectionEnd = a + t.length;
+}
+[...Object.values(NZ), ...Object.keys(GTAG).filter(x => /[\u4e00-\u9fff]/.test(x) && x !== '比心')].forEach(n => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'chip';
+  b.textContent = '[' + n + ']';
+  b.onclick = () => ins('[' + n + ']');
+  $('#tags').appendChild(b);
+});
+
+$('#go').onclick = say;
+$('#stop').onclick = () => { stop(); stopAudio(); stopMic(); setExp('neutral'); };
+$('#pitch').oninput = e => $('#pitchVal').textContent = (+e.target.value).toFixed(2);
+
+// Command Bar
+function runCmd() {
+  const inp = $('#cmd');
+  const v = inp.value.trim(), k = v.toLowerCase();
+  if (!v) return;
+  if (GTAG[v] || GTAG[k]) playG(GTAG[v] || GTAG[k]);
+  else if (TAG[v] || TAG[k]) setExp(TAG[v] || TAG[k]);
+  else {
+    inp.placeholder = `未识别「${v}」，试试：挥手、点赞、比耶、致意、鞠躬、开心、害羞…`;
+  }
+  inp.value = '';
+}
+$('#cmd').onkeydown = e => { if (e.key === 'Enter') runCmd(); };
+$('#cmdGo').onclick = runCmd;
+
+// Pointer gaze & Interactive Stage Clicking (head pat / greet)
+addEventListener('pointermove', e => {
+  const r = $('#sv').getBoundingClientRect();
+  ptrActive = true;
+  ptr = [
+    cl((e.clientX - (r.left + r.width / 2)) / (r.width * 0.55), -1.4, 1.4),
+    cl((e.clientY - (r.top + r.height * 0.34)) / (r.height * 0.48), -1.2, 1.2)
+  ];
+});
+document.addEventListener('mouseleave', () => { ptrActive = false; });
+
+$('#stage').onclick = e => {
+  const r = $('#stage').getBoundingClientRect();
+  const relY = (e.clientY - r.top) / r.height;
+  st.pokeBounce = 6;
+  if (relY < 0.48) {
+    // Head pat -> happy / shy / wink!
+    const pick = ['happy', 'shy', 'wink'][R() * 3 | 0];
+    if (!gest) {
+      tmp = pick;
+      updateStatusHUD();
+      setTimeout(() => { if (!gest) { tmp = null; updateStatusHUD(); } }, 1600);
+    }
+  } else {
+    // Torso tap -> wave or peace!
+    playG(R() > 0.5 ? 'wave' : 'peace');
+  }
+};
+
+// Appearance Swatches
+HAIRS.forEach(h => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'sw';
+  b.dataset.id = h.id;
+  b.innerHTML = `<i class="sw-dot" style="background:${h.c0}"></i>${h.n}`;
+  b.onclick = () => applyHair(h);
+  $('#swHair').appendChild(b);
+});
+OUTFITS.forEach(o => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'sw';
+  b.dataset.id = o.id;
+  b.innerHTML = `<i class="sw-dot" style="background:${o.c1}"></i>${o.n}`;
+  b.onclick = () => applyOutfit(o);
+  $('#swOutfit').appendChild(b);
+});
+[['none', '无眼镜'], ['round', '金丝圆框'], ['square', '黑框方镜']].forEach(([id, n]) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.id = id;
+  b.textContent = n;
+  b.onclick = () => applyGlass(id);
+  $('#swGlass').appendChild(b);
+});
+BGS.forEach(bg => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'sw';
+  b.dataset.id = bg.id;
+  b.innerHTML = `<i class="sw-dot" style="background:${bg.s0}"></i>${bg.n}`;
+  b.onclick = () => applyBg(bg);
+  $('#swBg').appendChild(b);
+});
+
+// Initialize defaults
+applyHair(HAIRS[0]);
+applyOutfit(OUTFITS[0]);
+applyGlass('none');
+applyBg(BGS[0]);
+setExp('neutral');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
